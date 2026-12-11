@@ -33,10 +33,25 @@ let res = tidy.tidy(bibtex, {
 	duplicates: ["key"],
 	merge: "overwrite",
 	tab: true,
-	dropAllCaps: true
+	dropAllCaps: true,
+	escape: false
 })
 // Write results:
 fs.writeFileSync("./all.bib", res.bibtex)
+
+// Helper function to unescape LaTeX escapes and normalize file paths
+function cleanBibtexPath(str) {
+    if (!str) return str;
+    // Replace LaTeX escaped special characters
+    str = str.replace(/\\_/g, '_');
+    str = str.replace(/\\%/g, '%');
+    str = str.replace(/\\\&/g, '&');
+    str = str.replace(/\\\#/g, '#');
+    str = str.replace(/\\\$/g, '$');
+    // Normalize path separators to forward slashes for URLs
+    str = str.replace(/\\/g, '/');
+    return str;
+}
 
 
 // PRODUCE HOMEPAGE:
@@ -110,8 +125,14 @@ for (const e of json) {
 		sitemap.write({ url: `${href}`, changefreq: 'monthly', priority: 0.5 })
 	}
 	if ("LINK" in e) arr.push(`<a target="_blank" href="${e.LINK}">link</a>`)
-	if ("SLIDES" in e) arr.push(`<a target="_blank" href="pdf/${e.SLIDES}">slides</a> (pdf)`)
-	if ("CONF" in e) arr.push(`<a target="_blank" href="${e.CONF}">conference</a>`)
+	if ("SLIDES" in e) {
+		let cleanPath = cleanBibtexPath(e.SLIDES);
+		arr.push(`<a target="_blank" href="pdf/${cleanPath}">slides</a> (pdf)`)
+	}
+	if ("CONF" in e) {
+		let cleanPath = cleanBibtexPath(e.CONF);
+		arr.push(`<a target="_blank" href="${cleanPath}">conference</a>`)
+	}
 	if ("RESEARCHGATE" in e) arr.push(`<a target="_blank" href="${e.RESEARCHGATE}">researchgate</a> `)
 		
 	if ("NOTE" in e) arr.push(`${e.NOTE}`)
